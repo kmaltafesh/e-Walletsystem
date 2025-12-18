@@ -1,0 +1,35 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::create('payments', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('user_id')->constrained();
+            $table->foreignId('bill_id')->constrained();
+            $table->foreignId('wallet_id')->nullable()->constrained(); // <- إضافة هذه العلاقة
+
+            $table->decimal('amount', 15, 2);
+            $table->enum('type', ['deposit', 'withdrawal', 'transfer'])->default('deposit');
+            $table->string('status')->default('initiated'); // initiated, processing, completed, failed
+            $table->string('external_reference')->nullable(); // رقم العملية عند مزود الخدمة (شركة الكهرباء مثلا)
+            $table->timestamps();
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('payments');
+    }
+};
