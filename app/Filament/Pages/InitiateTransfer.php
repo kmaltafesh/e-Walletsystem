@@ -4,30 +4,31 @@ namespace App\Filament\Pages;
 
 use App\Models\Transfer;
 use App\Models\User;
-use BackedEnum;
 use Exception;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Section;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
-use Filament\Schemas\Components\Section;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
-use UnitEnum;
 
 class InitiateTransfer extends Page implements HasForms
 {
     use InteractsWithForms;
 
+    // خصائص ثابتة حسب BasePage
     protected static ?string $title = 'إرسال تحويل مالي فوري';
     protected static ?string $navigationLabel = 'تحويل فوري';
-    protected static string|UnitEnum|null $navigationGroup = 'إدارة المالية';
+    protected static ?string $navigationGroup = 'إدارة المالية';
     protected static ?int $navigationSort = 1;
-    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-paper-airplane';
-    protected string $view = 'filament.pages.initiate-transfer';
+    protected static ?string $navigationIcon = 'heroicon-o-paper-airplane';
+
+    // خصائص عادية
+protected static string $view = 'filament.pages.initiate-transfer';
 
     public $receiver_phone;
     public $amount;
@@ -36,7 +37,6 @@ class InitiateTransfer extends Page implements HasForms
     public bool $showConfirmModal = false;
     public bool $isSubmitting = false;
 
-    // التحليل
     public bool $isAnalyzing = false;
     public ?string $analysisResult = null;
     public ?string $riskLevel = null;
@@ -46,7 +46,6 @@ class InitiateTransfer extends Page implements HasForms
 
     public function mount(): void
     {
-        // التحقق من وجود محفظة للمستخدم الحالي
         $this->ensureUserHasWallet();
         $this->form->fill();
     }
@@ -54,7 +53,7 @@ class InitiateTransfer extends Page implements HasForms
     protected function ensureUserHasWallet(): void
     {
         $user = Auth::user();
-        
+
         if (!$user->wallet) {
             Notification::make()
                 ->danger()
@@ -62,8 +61,7 @@ class InitiateTransfer extends Page implements HasForms
                 ->body('ليس لديك محفظة نشطة. يرجى التواصل مع الإدارة.')
                 ->persistent()
                 ->send();
-                
-            // يمكنك إعادة التوجيه أو منع الوصول للصفحة
+
             $this->redirect(route('filament.admin.pages.dashboard'));
         }
     }
@@ -76,8 +74,8 @@ class InitiateTransfer extends Page implements HasForms
 
         return [
             Section::make('معلومات التحويل')
-                ->description($hasWallet 
-                    ? "رصيدك الحالي: " . number_format($maxAmount, 2) . " ILS" 
+                ->description($hasWallet
+                    ? "رصيدك الحالي: " . number_format($maxAmount, 2) . " ILS"
                     : "تحذير: لا توجد محفظة نشطة"
                 )
                 ->icon('heroicon-o-banknotes')
@@ -102,7 +100,7 @@ class InitiateTransfer extends Page implements HasForms
                         ->maxValue($maxAmount > 0 ? $maxAmount : 999999999)
                         ->suffix('ILS')
                         ->step(0.01)
-                        ->helperText($hasWallet && $maxAmount > 0 
+                        ->helperText($hasWallet && $maxAmount > 0
                             ? "الحد الأقصى: " . number_format($maxAmount, 2) . " ILS"
                             : "لا يوجد رصيد كافٍ"
                         )
@@ -140,7 +138,6 @@ class InitiateTransfer extends Page implements HasForms
 
     public function submit()
     {
-        // التحقق من المحفظة مرة أخرى
         if (!Auth::user()->wallet) {
             Notification::make()
                 ->danger()
@@ -154,8 +151,6 @@ class InitiateTransfer extends Page implements HasForms
 
         try {
             $data = $this->form->getState();
-            
-            // البحث عن المستقبل
             $receiver = User::where('phone', $data['receiver_phone'])->first();
 
             if (!$receiver) {
@@ -263,6 +258,7 @@ class InitiateTransfer extends Page implements HasForms
             ];
 
             $response = Http::timeout(30)
+            
                 ->withHeaders([
                     'Authorization' => 'Bearer ' . env('OPENAI_API_KEY'),
                     'Content-Type'  => 'application/json',

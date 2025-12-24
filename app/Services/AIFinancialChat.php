@@ -6,7 +6,7 @@ use App\Models\User;
 use App\Models\AiChat;
 use OpenAI\Laravel\Facades\OpenAI;
 
-class AiFinancialChat
+class AIFinancialChat
 {
     public function chat(User $user, string $question): string
     {

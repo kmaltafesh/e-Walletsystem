@@ -8,12 +8,11 @@ use App\Filament\Resources\UserResource\Pages\ListUsers;
 use App\Filament\Resources\UserResource\Schemas\UserForm;
 use App\Filament\Resources\UserResource\Tables\UsersTable;
 use App\Models\User;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
-use UnitEnum;
+use Filament\Forms\Form;
 
 // ... الكلاسات الأخرى
 
@@ -22,8 +21,8 @@ class UserResource extends Resource
 {
     protected static ?string $model = User::class;
 
-    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-users'; // تغيير الأيقونة لتناسب المستخدمين
-protected static string|UnitEnum|null $navigationGroup = 'إدارة المستخدمين والصلاحيات';
+    protected static string|null $navigationIcon = 'heroicon-o-users'; // تغيير الأيقونة لتناسب المستخدمين
+protected static string|null $navigationGroup = 'إدارة المستخدمين والصلاحيات';
     protected static ?int $navigationSort = 1;
     
     protected static ?string $modelLabel = 'مستخدم';
@@ -32,9 +31,10 @@ protected static string|UnitEnum|null $navigationGroup = 'إدارة المست�
 
     // **التصحيح: الدالة تستقبل وتُعيد Form**
 
-public static function form(Schema $schema): Schema
-{
-    return UserForm::configure($schema);
+  public static function form(Form $form): Form
+    {
+                return UserForm::form($form);
+
 }
     public static function table(Table $table): Table
     {

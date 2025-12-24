@@ -21,14 +21,16 @@ class BillResource extends Resource
 {
     protected static ?string $model = Bill::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
-    protected static string|UnitEnum|null $navigationGroup = 'التحليل وإدارة الفواتير';
+    protected static string|null $navigationIcon = 'Heroicon OutlinedRectangleStack';
+    protected static string|null $navigationGroup = 'التحليل وإدارة الفواتير';
 
     protected static ?string $recordTitleAttribute = 'name';
-  public static function form(Schema $schema): Schema
-    {
-        return BillForm::configure($schema);
-    }
+public static function form(Form $form): Form
+{
+    return BillForm::form($form);
+}
+
+
 
     public static function table(Table $table): Table
     {

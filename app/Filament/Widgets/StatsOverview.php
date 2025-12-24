@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 
 class StatsOverview extends BaseWidget
 {
-    protected ?string $pollingInterval = '60s';
+    protected static ?string $pollingInterval = '60s';
     protected static ?int $sort = 1;
     protected static bool $isLazy = false;
 

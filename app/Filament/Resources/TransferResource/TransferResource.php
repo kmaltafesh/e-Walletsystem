@@ -1,36 +1,34 @@
 <?php
 
-namespace App\Filament\Resources;
+namespace App\Filament\Resources\TransferResource;
 
 use App\Filament\Resources\TransferResource\Pages;
 use App\Models\Transfer;
 use App\Services\OpenAIService;
-use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
-use Filament\Forms\Components\Section;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
-use Filament\Schemas\Components\Section as ComponentsSection;
-use Filament\Schemas\Schema;
+use Filament\Forms\Form;
 use Filament\Support\Enums\FontWeight;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
-use UnitEnum;
+use Filament\Forms\Components\Section;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Textarea;
+
 
 class TransferResource extends Resource
 {
     protected static ?string $model = Transfer::class;
     
-    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-arrow-path';
+    protected static string|null $navigationIcon = 'heroicon-o-arrow-path';
     
-    protected static string|UnitEnum|null $navigationGroup = 'إدارة المالية';
+    protected static string|null $navigationGroup = 'إدارة المالية';
     
     protected static ?string $modelLabel = 'تحويل مالي';
     
@@ -48,10 +46,10 @@ class TransferResource extends Resource
         return false;
     }
 
-    public static function form(Schema $schema): Schema
+public static function form(Form $form): Form
     {
-        return $schema->schema([
-            ComponentsSection::make('تفاصيل التحويل')
+return $form->schema([
+            Section::make('تفاصيل التحويل')
                 ->description('معلومات التحويل المالي')
                 ->icon('heroicon-o-information-circle')
                 ->columns(2)

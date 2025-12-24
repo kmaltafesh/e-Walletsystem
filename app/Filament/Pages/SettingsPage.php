@@ -13,13 +13,14 @@ use UnitEnum;
 
 class SettingsPage extends Page implements Forms\Contracts\HasForms
 {
-        use Forms\Concerns\InteractsWithForms;
+          use Forms\Concerns\InteractsWithForms;
 
-    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-cog'; // أيقونة الترس
-    protected  string $view = 'filament.pages.settings-page';
+    protected static ?string $navigationIcon = 'heroicon-o-cog';
     protected static ?string $navigationLabel = 'الإعدادات';
-    protected static string|UnitEnum|null $navigationGroup = 'إعدادات الحساب'; // اختيارياً لتجميعها
-       public $name;
+    protected static ?string $navigationGroup = 'إعدادات الحساب';
+    protected static string $view = 'filament.pages.settings-page'; // هنا static
+
+    public $name;
     public $email;
     public $password;
     public $password_confirmation;
@@ -65,4 +66,3 @@ class SettingsPage extends Page implements Forms\Contracts\HasForms
         ->send();    }
 
 }
-

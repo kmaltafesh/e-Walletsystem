@@ -5,19 +5,17 @@ namespace App\Filament\Resources\PermissionResource;
 use App\Filament\Resources\PermissionResource\Pages\CreatePermission;
 use App\Filament\Resources\PermissionResource\Pages\EditPermission;
 use App\Filament\Resources\PermissionResource\Pages\ListPermissions;
-use BackedEnum;
-use Filament\Actions\BulkActionGroup as ActionsBulkActionGroup;
-use Filament\Actions\DeleteAction as ActionsDeleteAction;
-use Filament\Actions\DeleteBulkAction as ActionsDeleteBulkAction;
-use Filament\Actions\EditAction as ActionsEditAction;
+use Filament\Tables\Actions\EditAction;
+use Filament\Tables\Actions\DeleteAction;
 use Filament\Forms;
-use Filament\Resources\Resource;
 use Filament\Tables;
-use Filament\Tables\Table;
 use Spatie\Permission\Models\Permission;
-use Filament\Schemas\Components\Section as ComponentsSection;
-use Filament\Schemas\Schema;
-use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Actions\BulkActionGroup;
+use Filament\Tables\Actions\DeleteBulkAction;
+use Filament\Resources\Resource;
+use Filament\Tables\Table;
+use Filament\Forms\Components\Section;
+use Filament\Forms\Form;
 use Illuminate\Support\Facades\Auth;
 // استيراد الإجراءات
 use UnitEnum;
@@ -27,17 +25,17 @@ class PermissionResource extends Resource
     protected static ?string $model = Permission::class;
 
     // الأيقونة والمجموعة
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldCheck;
-protected static string|UnitEnum|null $navigationGroup = 'إدارة المستخدمين والصلاحيات';
+    protected static string|null $navigationIcon = 'OutlinedShieldCheck';
+protected static string|null $navigationGroup = 'إدارة المستخدمين والصلاحيات';
     protected static ?int $navigationSort = 3; // ترتيبها بعد الأدوار
     
     protected static ?string $modelLabel = 'صلاحية';
     protected static ?string $pluralModelLabel = 'الصلاحيات';
 
-  public static function form(Schema $schema): Schema
-{
-    return $schema->schema([
-        ComponentsSection::make()
+ public static function form(Form $form): Form
+    {
+return $form->schema([
+        Section::make()
             ->schema([
                 Forms\Components\TextInput::make('name')
                     ->label('اسم الصلاحية')
@@ -80,12 +78,12 @@ protected static string|UnitEnum|null $navigationGroup = 'إدارة المست�
                 //
             ])
             ->actions([
-                ActionsEditAction::make(),
-                ActionsDeleteAction::make(),
+                EditAction::make(),
+                DeleteAction::make(),
             ])
             ->bulkActions([
-                ActionsBulkActionGroup::make([
-                    ActionsDeleteBulkAction::make(),
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ]);
     }

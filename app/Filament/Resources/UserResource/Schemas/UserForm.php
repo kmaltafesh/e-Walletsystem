@@ -10,15 +10,14 @@ use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Textarea;
 use Filament\Schemas\Components\Section as ComponentsSection;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Database\Eloquent\Builder;
+use Filament\Forms\Form;
 
 class UserForm
 {
-    public static function configure(Schema $schema): Schema
+    public static function form(Form $form): Form
     {
-        return $schema
-            ->schema([
-                ComponentsSection::make('بيانات الحساب والصلاحيات')
+return $form->schema([
+                Section::make('بيانات الحساب والصلاحيات')
                     ->columns(2)
                     ->schema([
                         TextInput::make('name')

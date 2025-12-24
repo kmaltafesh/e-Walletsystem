@@ -4,7 +4,6 @@ namespace App\Providers\Filament;
 
 use App\Filament\Pages\TwoFactorSettings;
 use App\Http\Middleware\EnsureTwoFactorCodeIsValid;
-use Filament\Auth\Pages\Register;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -35,7 +34,6 @@ class AdminPanelProvider extends PanelProvider
             ->login()
             
             // تفعيل التسجيل باستخدام صفحتنا المخصصة
-            ->registration(Register::class) 
             
             ->colors([
                 'primary' => Color::Amber,

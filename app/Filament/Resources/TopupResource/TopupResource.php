@@ -13,7 +13,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
-use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Actions\DeleteBulkAction;
 use Filament\Tables\Columns\BadgeColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -22,25 +22,24 @@ use Filament\Tables\Table;
 use UnitEnum;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Placeholder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Filament\Forms\Form;
 
 class TopupResource extends Resource
 {
     protected static ?string $model = Topup::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCreditCard;
-    protected static string|UnitEnum|null $navigationGroup  = 'إدارة المالية';
+    protected static string|null $navigationIcon = 'heroicon-o-arrow-path';
+    protected static string|null $navigationGroup  = 'إدارة المالية';
     protected static ?string $modelLabel = 'عملية شحن';
     protected static ?string $pluralModelLabel = 'عمليات الشحن';
-
-    public static function form(Schema $schema): Schema
-{
-    return $schema->schema([
+    public static function form(Form $form): Form
+    {
+        return $form->schema([
         // البحث عن المستخدم أو رقم الجوال
      TextInput::make('wallet_search')
     ->label('ابحث باسم المستخدم أو رقم الجوال')

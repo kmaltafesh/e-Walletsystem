@@ -21,8 +21,8 @@ class AuditResource extends Resource
 {
     protected static ?string $model = Audit::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
-    protected static string|UnitEnum|null $navigationGroup = 'التحليل وإدارة الفواتير';
+    protected static string|null $navigationIcon ='OutlinedRectangleStack';
+    protected static string|null $navigationGroup = 'التحليل وإدارة الفواتير';
     
     protected static ?string $navigationLabel = 'سجلات التدقيق التفصيلية';
     

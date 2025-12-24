@@ -5,7 +5,7 @@ namespace App\Services;
 use App\Models\User;
 use OpenAI\Laravel\Facades\OpenAI;
 
-class AiFinancialService
+class FinancialAiAnalyzer
 {
     public function analyzeUserFinancialStatus(User $user): ?string
     {

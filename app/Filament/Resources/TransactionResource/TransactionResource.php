@@ -19,18 +19,17 @@ use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Schemas\Components\Section;
-use Filament\Schemas\Schema;
+use Filament\Forms\Components\Section;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Auth;
-use UnitEnum;
+use Filament\Forms\Form;
 
 class TransactionResource extends Resource
 {
     protected static ?string $model = Transaction::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCreditCard;
-    protected static string|UnitEnum|null $navigationGroup  = 'معاملات الإدارة المالية';
+    protected static string|null $navigationIcon = 'heroicon-o-arrow-path';
+    protected static string|null $navigationGroup  = 'معاملات الإدارة المالية';
     protected static ?int $navigationSort = 2;
 
     protected static ?string $modelLabel = 'معاملة';
@@ -39,9 +38,9 @@ class TransactionResource extends Resource
     /**
      * نموذج الإدخال (Form) سيكون للقراءة فقط في الغالب.
      */
-    public static function form(Schema $schema): Schema
+   public static function form(Form $form): Form
     {
-        return $schema->schema([
+return $form->schema([
             Section::make('تفاصيل المعاملة')
                 ->columns(3)
                 ->schema([

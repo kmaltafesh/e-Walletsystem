@@ -6,12 +6,10 @@ use App\Filament\Resources\PaymentResource\Pages\CreatePayment;
 use App\Filament\Resources\PaymentResource\Pages\EditPayment;
 use App\Filament\Resources\PaymentResource\Pages\ListPayments;
 use App\Models\Payment;
-use App\Models\User;
 use App\Models\Wallet;
-use BackedEnum;
-use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
-use Filament\Actions\DeleteBulkAction;
+use Filament\Tables\Actions\DeleteBulkAction;
+use Filament\Tables\Actions\BulkActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Hidden;
@@ -21,31 +19,26 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Resources\Resource;
-use Filament\Schemas\Components\Section as ComponentsSection;
-use Filament\Schemas\Schema;
-use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Filament\Forms\Components\Section;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
-use UnitEnum;
-
+use Filament\Forms\Form;
 class PaymentResource extends Resource
 {
     protected static ?string $model = Payment::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCreditCard;
-    protected static string|UnitEnum|null $navigationGroup = 'إدارة المحفظة والمدفوعات';
+    protected static string|null $navigationIcon = 'OutlinedCreditCard';
+    protected static string|null $navigationGroup = 'إدارة المحفظة والمدفوعات';
     protected static ?int $navigationSort = 2;
 
     protected static ?string $modelLabel = 'عملية دفع';
     protected static ?string $pluralModelLabel = 'المدفوعات';
 
-    public static function form(Schema $schema): Schema
+   public static function form(Form $form): Form
     {
-        return $schema->schema([
-            ComponentsSection::make('بيانات الدفع')
+return $form->schema([
+            Section::make('بيانات الدفع')
                 ->schema([
                     TextInput::make('wallet_search')
                         ->label('ابحث بالاسم أو رقم الجوال')

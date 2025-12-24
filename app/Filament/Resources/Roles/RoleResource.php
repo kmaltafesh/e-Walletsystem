@@ -18,7 +18,7 @@ use Filament\Tables\Table;
 use Spatie\Permission\Models\Role;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Auth;
-use UnitEnum;
+use Filament\Forms\Form;
 
 class RoleResource extends Resource
 {
@@ -26,19 +26,19 @@ class RoleResource extends Resource
     protected static ?string $model = Role::class;
 
     // أيقونة التنقل في القائمة
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldCheck;
+    protected static string|null $navigationIcon = 'heroicon-o-arrow-path';
 
   
   // المجموعة التي يظهر فيها في القائمة
-protected static string|UnitEnum|null $navigationGroup = 'إدارة المستخدمين والصلاحيات';
+protected static string|null $navigationGroup = 'إدارة المستخدمين والصلاحيات';
 
     // اسم السجل للعرض
     protected static ?string $recordTitleAttribute = 'name';
 
     // ======== FORM ========
-   public static function configure(Schema $schema): Schema
+     public static function form(Form $form): Form
     {
-        return $schema->schema([
+        return $form->schema([
             
             TextInput::make('name')
                 ->label('اسم الدور')

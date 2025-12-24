@@ -7,28 +7,26 @@ use App\Filament\Resources\RechargePointsResource\Pages\CreateRechargePoints;
 use App\Filament\Resources\RechargePointsResource\Pages\EditRechargePoints;
 use App\Models\RechargePoint;
 use App\Models\User;
-use BackedEnum;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\DeleteBulkAction;
+use Filament\Tables\Actions\DeleteBulkAction;
+use Filament\Tables\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
-use Filament\Schemas\Components\Section;
-use Filament\Schemas\Schema;
 use Filament\Support\Colors\Color;
 use Filament\Tables\Table;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Support\Enums\FontWeight;
 use Illuminate\Support\Facades\Auth;
-use UnitEnum;
+use Filament\Forms\Components\Section;
+use Filament\Forms\Form;
 
 class RechargePointsResource extends Resource
 {
     protected static ?string $model = RechargePoint::class;
-    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-credit-card';
-    protected static string|UnitEnum|null $navigationGroup = 'معاملات الإدارة المالية';
+    protected static string|null $navigationIcon = 'heroicon-o-credit-card';
+    protected static string|null $navigationGroup = 'معاملات الإدارة المالية';
     protected static ?string $navigationLabel = 'نقاط الشحن';
     protected static ?string $modelLabel = 'انشاء نقطة شحن';
 
@@ -45,9 +43,9 @@ class RechargePointsResource extends Resource
     //     return true;
     // }
 
-    public static function form(Schema $schema): Schema
+     public static function form(Form $form): Form
     {
-        return $schema->schema([
+return $form->schema([
             Section::make('بيانات نقطة الشحن')
                 ->columns(2)
                 ->schema([

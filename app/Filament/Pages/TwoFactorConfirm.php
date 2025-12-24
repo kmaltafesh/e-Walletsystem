@@ -19,7 +19,7 @@ class TwoFactorConfirm extends Page implements HasForms
     protected static ?string $slug = 'two-factor-confirm';
     protected static bool $shouldRegisterNavigation = false;
     protected static ?string $title = 'تأكيد المصادقة الثنائية';
-    protected string $view = 'filament.pages.two-factor-confirm';
+protected static string $view = 'filament.pages.two-factor-confirm';
 
     public $user;
     public ?string $code = null;

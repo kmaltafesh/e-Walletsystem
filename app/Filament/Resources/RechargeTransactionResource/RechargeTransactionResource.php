@@ -10,12 +10,10 @@ use App\Models\RechargeTransaction;
 use App\Models\Topup;
 use App\Models\User;
 use Filament\Tables\Table;
-use BackedEnum;
 use Filament\Actions\DeleteAction;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
-use Filament\Forms;
+use Filament\Tables\Actions\DeleteBulkAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
@@ -24,7 +22,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\BadgeColumn;
 use Illuminate\Support\Facades\Auth;
-use UnitEnum;
+use Filament\Forms\Form;
 
 class RechargeTransactionResource extends Resource
 {
@@ -33,12 +31,12 @@ class RechargeTransactionResource extends Resource
     protected static ?string $navigationLabel = 'معاملات الشحن';
     protected static ?string $pluralModelLabel = 'معاملات الشحن';
     protected static ?string $modelLabel = 'معاملة شحن';
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCreditCard;
-    protected static string|UnitEnum|null $navigationGroup  = 'معاملات الإدارة المالية';
+    protected static string|null $navigationIcon = 'heroicon-o-arrow-path';
+    protected static string|null $navigationGroup  = 'معاملات الإدارة المالية';
 
-    public static function form(Schema $schema): Schema
+   public static function form(Form $form): Form
     {
-        return $schema->schema([
+return $form->schema([
             Select::make('topup_id')
                 ->label('عملية الشحن')
                 ->options(

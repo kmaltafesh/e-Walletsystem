@@ -11,29 +11,26 @@ use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
-use Filament\Schemas\Components\Section as ComponentsSection;
-use Filament\Schemas\Schema;
-use Filament\Support\Icons\Heroicon;
+use Filament\Forms\Components\Section;;
 use Filament\Tables\Table;
 use Filament\Tables\Columns\TextColumn;
-use BackedEnum;
-use UnitEnum;
+use Filament\Forms\Form;
 
 class WalletResource extends Resource
 {
     protected static ?string $model = Wallet::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedWallet;
-    protected static string|UnitEnum|null $navigationGroup = 'إدارة المحفظة والمدفوعات';
+    protected static string|null $navigationIcon = 'OutlinedCreditCard';
+    protected static string|null $navigationGroup = 'إدارة المحفظة والمدفوعات';
     protected static ?int $navigationSort = 1;
 
     protected static ?string $modelLabel = 'محفظة';
     protected static ?string $pluralModelLabel = 'المحافظ';
 
-    public static function form(Schema $schema): Schema
+  public static function form(Form $form): Form
     {
-        return $schema->schema([
-            ComponentsSection::make('بيانات المحفظة الأساسية')
+return $form->schema([
+            Section::make('بيانات المحفظة الأساسية')
                 ->schema([
                     // حقل البحث عن المستخدم
                     TextInput::make('user_search')
