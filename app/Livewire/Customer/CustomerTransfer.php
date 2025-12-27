@@ -12,8 +12,9 @@ use Illuminate\Support\Facades\Auth;
 use Filament\Notifications\Notification;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\Http;
-
+use Illuminate\Support\Facades\RateLimiter;
 use Exception;
+use Illuminate\Support\Facades\Log;
 
 class CustomerTransfer extends Component
 {
@@ -24,17 +25,44 @@ class CustomerTransfer extends Component
     public $walletBalance = 0;
     public $recentTransfers = [];
 
-      // التحليل
+    // التحليل الذكي
     public bool $isAnalyzing = false;
     public ?string $analysisResult = null;
     public ?string $riskLevel = null;
-    public ?array $analysisDetails = null;
+
+    // التحقق من الأخطاء
+    public ?string $searchError = null;
 
     protected function rules()
     {
         return [
-            'phone'  => ['required', 'string', 'exists:users,phone'],
-            'amount' => ['required', 'numeric', 'min:1'],
+            'phone'  => [
+                'required',
+                'string',
+                'regex:/^(05|06)\d{8}$/', // ✅ التحقق من صيغة الهاتف (للأردن)
+                'exists:users,phone',
+            ],
+            'amount' => [
+                'required',
+                'numeric',
+                'min:1',
+                'max:100000', // ✅ حد أقصى
+                'regex:/^\d+(\.\d{1,2})?$/', // صيغة المال
+            ],
+        ];
+    }
+
+    protected function messages()
+    {
+        return [
+            'phone.required' => 'رقم الهاتف مطلوب',
+            'phone.regex' => 'صيغة رقم الهاتف غير صحيحة (مثال: 0599999999)',
+            'phone.exists' => 'رقم الهاتف غير موجود',
+            'amount.required' => 'المبلغ مطلوب',
+            'amount.numeric' => 'المبلغ يجب أن يكون رقم',
+            'amount.min' => 'الحد الأدنى 1 شيكل',
+            'amount.max' => 'الحد الأقصى 100000 شيكل',
+            'amount.regex' => 'صيغة المبلغ غير صحيحة',
         ];
     }
 
@@ -46,37 +74,60 @@ class CustomerTransfer extends Component
 
     public function updatedPhone()
     {
-        $this->validateOnly('phone');
-        // تأكد من عدم جلب المستخدم الحالي
-        $this->receiver = User::where('phone', $this->phone)
-            ->where('id', '!=', Auth::id())
-            ->first();
-        $this->showConfirm = false;
+        // ✅ حذف الفراغات والعلامات الزائدة
+        $this->phone = trim($this->phone);
+        $this->searchError = null;
+
+        // التحقق الأساسي من الصيغة
+        if (!preg_match('/^(05|06)\d{8}$/', $this->phone)) {
+            $this->receiver = null;
+            $this->showConfirm = false;
+            return;
+        }
+
+        try {
+            $this->validateOnly('phone');
+
+            // ✅ البحث عن المستخدم (بدون المستخدم الحالي)
+            $this->receiver = User::where('phone', $this->phone)
+                ->where('id', '!=', Auth::id())
+                ->first();
+
+            if (!$this->receiver) {
+                $this->searchError = 'المستخدم غير موجود';
+            }
+
+            $this->showConfirm = false;
+
+        } catch (\Exception $e) {
+            $this->receiver = null;
+            $this->searchError = 'حدث خطأ في البحث';
+            \Log::error('Phone search error: ' . $e->getMessage());
+        }
     }
 
     public function confirmTransfer()
     {
         $this->validate();
 
-        $receiver = User::where('phone', $this->phone)->first();
-        if (!$receiver) {
-            Notification::make()->title('المستلم غير موجود')->danger()->send();
-            return;
-        }
-
-        if ($receiver->id === Auth::id()) {
-            Notification::make()->title('لا يمكنك التحويل لنفسك')->danger()->send();
+        // ✅ التحقق الإضافي من الشروط
+        if (!$this->receiver || $this->receiver->id === Auth::id()) {
+            Notification::make()
+                ->title('خطأ')
+                ->body('المستقبل غير صحيح')
+                ->danger()
+                ->send();
             return;
         }
 
         if (Auth::user()->wallet->balance < $this->amount) {
-            Notification::make()->title('الرصيد غير كافٍ')->danger()->send();
+            Notification::make()
+                ->title('الرصيد غير كافٍ')
+                ->body('رصيدك: ' . Auth::user()->wallet->balance)
+                ->danger()
+                ->send();
             return;
         }
-
-        // جلب بيانات المستلم (يجب أن يكون Receiver هو من تم جلبه في updatedPhone)
-        // إذا لم يكن موجوداً، قم بجلبه لضمان وجوده
-        $this->receiver = $receiver;
 
         $this->showConfirm = true;
     }
@@ -84,207 +135,278 @@ class CustomerTransfer extends Component
     public function cancelTransfer()
     {
         $this->showConfirm = false;
+        $this->analysisResult = null;
+        $this->riskLevel = null;
     }
 
-
-   public function runAnalysis()
-{
-    $this->isAnalyzing = true;
-
-    try {
-        $payload = [
-            'model' => 'gpt-4.1-mini',
-            'messages' => [
-                [
-                    'role' => 'system',
-                    'content' => 'أنت محلل مالي ذكي. حلّل عملية التحويل وقدّر مستوى الخطورة.'
-                ],
-                [
-                    'role' => 'user',
-                    'content' => 'تفاصيل العملية: ' . json_encode([
-                        'sender' => Auth::user()->name,
-                        'receiver' => $this->receiver->name ?? 'غير معروف',
-                        'phone' => $this->phone,
-                        'amount' => $this->amount,
-                        'wallet_balance' => $this->walletBalance ?? 0,
-                    ], JSON_UNESCAPED_UNICODE)
-                ]
-            ]
-        ];
-
-        $response = Http::withHeaders([
-            'Authorization' => 'Bearer ' . env('OPENAI_API_KEY'),
-            'Content-Type'  => 'application/json',
-        ])->post('https://api.openai.com/v1/chat/completions', $payload);
-
-        if ($response->failed()) {
-            throw new \Exception('OpenAI Error: ' . $response->body());
-        }
-
-        $data = $response->json();
-        $this->analysisResult = $data['choices'][0]['message']['content'] ?? 'لم يتم العثور على نتيجة.';
-        $this->riskLevel = $this->detectRisk($this->analysisResult);
-
-    } catch (\Exception $e) {
-        $this->analysisResult = "خطأ أثناء التحليل: " . $e->getMessage();
-        $this->riskLevel = 'high';
-    }
-
-    $this->isAnalyzing = false;
-}
-
-    private function detectRisk($text)
+    /**
+     * ✅ تحليل العملية باستخدام OpenAI
+     */
+    public function runAnalysis()
     {
-        $text = strtolower($text);
+        $this->validate();
 
-        if (str_contains($text, 'خطر') || str_contains($text, 'تحذير') || str_contains($text, 'احتيال')) {
-            return 'high';
+        if (!$this->receiver) {
+            Notification::make()->title('المستقبل غير محدد')->danger()->send();
+            return;
         }
 
-        if (str_contains($text, 'متوسط') || str_contains($text, 'تنبيه')) {
-            return 'medium';
+        $this->isAnalyzing = true;
+
+        try {
+            $analysisPrompt = $this->buildAnalysisPrompt();
+
+            $response = Http::withHeaders([
+                'Authorization' => 'Bearer ' . env('OPENAI_API_KEY'),
+                'Content-Type' => 'application/json',
+            ])->timeout(30)->post('https://api.openai.com/v1/chat/completions', [
+                'model' => 'gpt-4.1-mini', // ✅ النموذج الصحيح
+                'temperature' => 0.2,
+                'messages' => [
+                    [
+                        'role' => 'system',
+                        'content' => 'أنت محلل مالي ذكي متخصص في الكشف عن العمليات المريبة والاحتيالية.'
+                    ],
+                    [
+                        'role' => 'user',
+                        'content' => $analysisPrompt
+                    ]
+                ],
+            ]);
+
+            // ✅ معالجة الأخطاء بشكل صحيح
+            if (!$response->successful()) {
+                throw new Exception('OpenAI API Error: ' . $response->status());
+            }
+
+            $data = $response->json();
+            
+            if (!isset($data['choices'][0]['message']['content'])) {
+                throw new Exception('استجابة API غير صحيحة');
+            }
+
+            $this->analysisResult = $data['choices'][0]['message']['content'];
+            $this->riskLevel = $this->detectRisk($this->analysisResult);
+
+            Notification::make()
+                ->success()
+                ->title('تم التحليل بنجاح')
+                ->body('مستوى المخاطرة: ' . $this->getRiskLabel())
+                ->send();
+
+        } catch (\Exception $e) {
+            $this->analysisResult = null;
+            $this->riskLevel = 'unknown';
+
+            Log::error('Transfer analysis error: ' . $e->getMessage());
+
+            Notification::make()
+                ->danger()
+                ->title('خطأ في التحليل')
+                ->body($e->getMessage())
+                ->send();
+        }
+
+        $this->isAnalyzing = false;
+    }
+
+    /**
+     * ✅ بناء الطلب الذكي للتحليل
+     */
+    private function buildAnalysisPrompt(): string
+    {
+        $sender = Auth::user();
+        $senderWallet = $sender->wallet;
+        $recentTransfersCount = Transfer::where('sender_wallet_id', $senderWallet->id)
+            ->where('created_at', '>=', now()->subDays(7))
+            ->count();
+        $totalSentToday = Transfer::where('sender_wallet_id', $senderWallet->id)
+            ->where('created_at', '>=', now()->startOfDay())
+            ->sum('amount');
+
+        return "
+حلّل عملية التحويل التالية وحدد مستوى المخاطرة:
+
+**بيانات العملية:**
+- المرسل: {$sender->name} (ID: {$sender->id})
+- المستقبل: {$this->receiver->name} (ID: {$this->receiver->id})
+- رقم المستقبل: {$this->receiver->phone}
+- المبلغ: {$this->amount} شيكل
+- الرصيد الحالي: {$senderWallet->balance} شيكل
+- الرصيد المتبقي: " . ($senderWallet->balance - $this->amount) . " شيكل
+
+**الإحصائيات:**
+- عدد تحويلات آخر 7 أيام: {$recentTransfersCount}
+- مجموع ما تم إرساله اليوم: {$totalSentToday} شيكل
+
+**المخرجات المطلوبة:**
+1. مستوى المخاطرة (منخفض / متوسط / مرتفع)
+2. أسباب التصنيف
+3. التوصيات (إن وجدت)
+
+يُرجى الإجابة بشكل مختصر وواضح.
+";
+    }
+
+    /**
+     * ✅ كشف مستوى المخاطرة من النص
+     */
+    private function detectRisk(string $text): string
+    {
+        $text = mb_strtolower($text);
+
+        // ✅ تحسين الكشف
+        $highRiskPatterns = ['خطر', 'احتيال', 'مريب', 'تحذير شديد', 'رفع العلم'];
+        $mediumRiskPatterns = ['متوسط', 'تنبيه', 'يجب الحذر', 'قد يكون'];
+
+        foreach ($highRiskPatterns as $pattern) {
+            if (str_contains($text, $pattern)) {
+                return 'high';
+            }
+        }
+
+        foreach ($mediumRiskPatterns as $pattern) {
+            if (str_contains($text, $pattern)) {
+                return 'medium';
+            }
         }
 
         return 'low';
     }
 
-    private function buildAnalysisPrompt($data, $recentTransfers, $totalSentToday): string
+    /**
+     * ✅ الحصول على تسمية مستوى المخاطرة
+     */
+    private function getRiskLabel(): string
     {
-        return "
-أنت خبير مالي متخصص في تقييم مخاطر التحويلات.
-
-الرجاء تحليل التحويل التالي:
-
-- المرسل: {$data['sender_name']}
-- المستقبل: {$data['receiver_name']}
-- المبلغ: {$data['amount']} شيكل
-- الملاحظة: " . ($data['note'] ?: 'لا توجد')
-            . "
-- الرصيد الحالي: {$data['current_balance']} شيكل
-- الرصيد بعد التحويل: {$data['remaining_balance']} شيكل
-
-إحصائيات:
-- عدد تحويلات آخر 7 أيام: {$recentTransfers}
-- مجموع ما أرسل اليوم: {$totalSentToday}
-
-المخرجات المطلوبة:
-1. مستوى المخاطر (منخفض / متوسط / مرتفع)
-2. هل التحويل طبيعي أم مشبوه؟
-3. تحليل نسبة التحويل من الرصيد
-4. توصيات مختصرة.
-";
+        return match($this->riskLevel) {
+            'high' => '⚠️ مرتفع',
+            'medium' => '⚡ متوسط',
+            'low' => '✅ منخفض',
+            default => '❓ غير محدد',
+        };
     }
 
-    private function parseAnalysisResult(string $text): void
-    {
-        if (str_contains($text, 'مرتفع')) {
-            $this->riskLevel = 'high';
-        } elseif (str_contains($text, 'متوسط')) {
-            $this->riskLevel = 'medium';
-        } else {
-            $this->riskLevel = 'low';
-        }
-    }
+    /**
+     * ✅ تنفيذ التحويل مع الحماية من الإساءة
+     */
     public function submit()
     {
         $this->validate();
 
-        $senderWallet = Auth::user()->wallet;
-        // نستخدم lockForUpdate() لضمان عدم وجود تعديلات متزامنة على محفظة المستلم
-        $receiverWallet = Wallet::where('user_id', $this->receiver->id)->lockForUpdate()->first();
+        $user = Auth::user();
+        $senderWallet = $user->wallet;
 
-        // تعريف حالة التوقيف التي يضعها المراقب
-        $flaggedStatus = 'flagged_for_review';
-        $transfer = null; // تعريف متغير التحويل
+        // ✅ التحقق من Rate Limiting (حد أقصى 20 تحويل في الساعة)
+        $rateLimitKey = 'transfer_limit_' . $user->id;
+        if (RateLimiter::tooManyAttempts($rateLimitKey, 20)) {
+            Notification::make()
+                ->danger()
+                ->title('تم تجاوز الحد الأقصى')
+                ->body('جرب مرة أخرى بعد ' . RateLimiter::availableIn($rateLimitKey) . ' ثواني')
+                ->send();
+            return;
+        }
+
+        RateLimiter::hit($rateLimitKey, 3600); // ساعة واحدة
+
+        // ✅ جلب المحفظة مع القفل
+        $receiverWallet = Wallet::where('user_id', $this->receiver->id)
+            ->lockForUpdate()
+            ->first();
 
         if (!$senderWallet || !$receiverWallet) {
-            Notification::make()->title('بيانات المحفظة غير مكتملة')->danger()->send();
+            Notification::make()
+                ->danger()
+                ->title('خطأ')
+                ->body('بيانات المحفظة غير مكتملة')
+                ->send();
             return;
         }
 
         if ($senderWallet->balance < $this->amount) {
-            Notification::make()->title('الرصيد غير كافٍ')->danger()->send();
+            Notification::make()
+                ->danger()
+                ->title('الرصيد غير كافٍ')
+                ->send();
             return;
         }
 
-        // رسالة مخصصة لتمييز حالة المراجعة
-        $reviewMessage = 'SECURITY_REVIEW_REQUIRED';
-
         try {
-            DB::transaction(function () use ($senderWallet, $receiverWallet, $flaggedStatus, &$transfer, $reviewMessage) {
-
-                // 1. إنشاء سجل التحويل أولاً (ليتم تشغيل المراقب/Observer)
-                // حالة البدء: 'pending'. المراقب سيغيرها لـ 'completed' أو 'flagged_for_review' فوراً.
+            DB::transaction(function () use ($senderWallet, $receiverWallet) {
+                // ✅ إنشاء سجل التحويل
                 $transfer = Transfer::create([
-                    'sender_wallet_id'   => $senderWallet->id,
+                    'sender_wallet_id' => $senderWallet->id,
                     'receiver_wallet_id' => $receiverWallet->id,
-                    'amount'             => $this->amount,
-                    'status'             => 'pending',
-                    'note'               => 'تحويل عبر رقم الهاتف',
+                    'amount' => $this->amount,
+                    'status' => 'pending',
+                    'note' => 'تحويل عبر رقم الهاتف',
                 ]);
 
-                // 2. تحديث سجل التحويل للحصول على التغييرات التي أجراها المراقب
+                // ✅ التحقق من حالة التحويل بعد Observer
                 $transfer->refresh();
 
-                // 3. التحقق من حالة التحويل بعد عمل المراقب
-                if ($transfer->status === $flaggedStatus) {
-                    // التحويل مشبوه: لا يتم خصم أو إضافة الرصيد.
-                    // يتم رمي استثناء مخصص لـ Rollback العملية وإظهار رسالة مخصصة للمستخدم
-                    throw new Exception($reviewMessage);
-                } else {
-                    // التحويل آمن: يتم تنفيذ العمليات المالية
-
-                    // خصم وإضافة الرصيد
-                    $senderWallet->decrement('balance', $this->amount);
-                    $receiverWallet->increment('balance', $this->amount);
-
-                    // تحديث حالة التحويل إلى 'completed' نهائياً (إن لم يكن المراقب قد فعل ذلك)
-                    $transfer->update(['status' => 'completed']);
-
-                    // بث حدث النجاح
-                    event(new TransferReceived($transfer, $receiverWallet));
-
-                    // إرسال إشعار النجاح مباشرة
-                    Notification::make()->title('تم التحويل بنجاح')->success()->send();
+                if ($transfer->status === 'flagged_for_review') {
+                    throw new Exception('SECURITY_REVIEW_REQUIRED');
                 }
+
+                // ✅ تنفيذ العمليات المالية
+                $senderWallet->decrement('balance', $this->amount);
+                $receiverWallet->increment('balance', $this->amount);
+
+                $transfer->update(['status' => 'completed']);
+
+                // ✅ بث الحدث
+                event(new TransferReceived($transfer, $receiverWallet));
             });
 
-            // إذا خرج من الترانزكشن بنجاح (أي لم يرمِ استثناء المراجعة)
+            // نجاح العملية
+            Notification::make()
+                ->success()
+                ->title('تم التحويل بنجاح')
+                ->body('تم تحويل ' . $this->amount . ' شيكل إلى ' . $this->receiver->name)
+                ->send();
+
             $this->refreshWalletBalance();
             $this->loadRecentTransfers();
-            $this->reset(['phone', 'amount', 'receiver', 'showConfirm']);
+            $this->reset(['phone', 'amount', 'receiver', 'showConfirm', 'analysisResult', 'riskLevel']);
+
         } catch (Exception $e) {
             $this->showConfirm = false;
 
-            // التعامل مع حالة المراجعة المخصصة
-            if ($e->getMessage() === $reviewMessage) {
+            if ($e->getMessage() === 'SECURITY_REVIEW_REQUIRED') {
                 Notification::make()
-                    ->title('تحذير أمني: العملية قيد المراجعة')
-                    ->body('تم وضع علامة مراجعة على هذه العملية للاشتباه في نشاط غير طبيعي. يرجى الانتظار حتى تتم مراجعتها من قبل فريق الدعم.')
                     ->warning()
+                    ->title('العملية قيد المراجعة الأمنية')
+                    ->body('تم اكتشاف نشاط غير عادي. سيتم مراجعة العملية من قبل فريق الدعم.')
                     ->send();
             } else {
-                // رسالة عامة لأي خطأ آخر (مثل فشل قاعدة بيانات)
+                \Log::error('Transfer error: ' . $e->getMessage());
                 Notification::make()
-                    ->title('فشلت العملية')
-                    ->body('حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى لاحقاً.')
                     ->danger()
+                    ->title('فشلت العملية')
+                    ->body('حدث خطأ غير متوقع. يرجى المحاولة لاحقاً.')
                     ->send();
             }
         }
     }
 
+    /**
+     * ✅ تحديث الرصيد
+     */
     private function refreshWalletBalance()
     {
-        // استخدام refresh() لضمان جلب أحدث رصيد من قاعدة البيانات
         $user = Auth::user();
-        if ($user && $user->wallet) {
+        if ($user?->wallet) {
             $this->walletBalance = $user->wallet->refresh()->balance;
         } else {
             $this->walletBalance = 0;
         }
     }
 
+    /**
+     * ✅ تحميل التحويلات الأخيرة
+     */
     private function loadRecentTransfers()
     {
         $userWallet = Auth::user()->wallet;
@@ -296,14 +418,12 @@ class CustomerTransfer extends Component
 
         $this->recentTransfers = Transfer::with(['receiverWallet.user:id,name,phone'])
             ->where('sender_wallet_id', $userWallet->id)
-            // إضافة حالة المراجعة هنا لكي يراها المستخدم في قائمة التحويلات
             ->whereIn('status', ['completed', 'flagged_for_review'])
             ->latest()
             ->take(5)
             ->get();
     }
 
-    // استقبال حدث من JavaScript لتحديث البيانات
     #[On('refreshWalletData')]
     public function refreshWalletData()
     {
