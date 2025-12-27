@@ -9,5 +9,10 @@ use Filament\Actions\CreateAction;
 class ListRechargeTransactions extends ListRecords
 {
     protected static string $resource = RechargeTransactionResource::class;
-
+   protected function getHeaderActions(): array
+    {
+        return [
+            CreateAction::make(),
+        ];
+    }
 }

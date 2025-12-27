@@ -20,7 +20,7 @@ class WalletResource extends Resource
 {
     protected static ?string $model = Wallet::class;
 
-    protected static string|null $navigationIcon = 'OutlinedCreditCard';
+protected static ?string $navigationIcon = 'heroicon-o-credit-card';
     protected static string|null $navigationGroup = 'إدارة المحفظة والمدفوعات';
     protected static ?int $navigationSort = 1;
 

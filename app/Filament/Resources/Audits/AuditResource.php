@@ -6,7 +6,7 @@ use App\Filament\Resources\Audits\Pages\ListAudits;
 use App\Filament\Resources\Audits\Pages\ViewAudit;
 use OwenIt\Auditing\Models\Audit;
 use BackedEnum;
-use Filament\Actions\ViewAction;
+use Filament\Tables\Actions\ViewAction;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -21,7 +21,7 @@ class AuditResource extends Resource
 {
     protected static ?string $model = Audit::class;
 
-    protected static string|null $navigationIcon ='OutlinedRectangleStack';
+protected static ?string $navigationIcon = 'heroicon-o-credit-card';
     protected static string|null $navigationGroup = 'التحليل وإدارة الفواتير';
     
     protected static ?string $navigationLabel = 'سجلات التدقيق التفصيلية';

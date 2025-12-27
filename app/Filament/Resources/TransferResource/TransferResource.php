@@ -5,8 +5,8 @@ namespace App\Filament\Resources\TransferResource;
 use App\Filament\Resources\TransferResource\Pages;
 use App\Models\Transfer;
 use App\Services\OpenAIService;
-use Filament\Actions\Action;
-use Filament\Actions\ViewAction;
+use Filament\Tables\Actions\Action;
+use Filament\Tables\Actions\ViewAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Forms\Form;
@@ -26,7 +26,7 @@ class TransferResource extends Resource
 {
     protected static ?string $model = Transfer::class;
     
-    protected static string|null $navigationIcon = 'heroicon-o-arrow-path';
+protected static ?string $navigationIcon = 'heroicon-o-credit-card';
     
     protected static string|null $navigationGroup = 'إدارة المالية';
     

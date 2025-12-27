@@ -21,7 +21,7 @@ class UserResource extends Resource
 {
     protected static ?string $model = User::class;
 
-    protected static string|null $navigationIcon = 'heroicon-o-users'; // تغيير الأيقونة لتناسب المستخدمين
+protected static ?string $navigationIcon = 'heroicon-o-credit-card';
 protected static string|null $navigationGroup = 'إدارة المستخدمين والصلاحيات';
     protected static ?int $navigationSort = 1;
     

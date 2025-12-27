@@ -6,17 +6,13 @@ use App\Filament\Resources\Roles\Pages\CreateRole;
 use App\Filament\Resources\Roles\Pages\EditRole;
 use App\Filament\Resources\Roles\Pages\ListRoles;
 use App\Filament\Resources\Roles\Pages\ViewRole;
-use App\Filament\Resources\Roles\Schemas\RoleForm;
 use App\Filament\Resources\Roles\Tables\RolesTable;
-use BackedEnum;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
-use Filament\Schemas\Schema;
 use Filament\Tables\Table;
 use Spatie\Permission\Models\Role;
-use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Auth;
 use Filament\Forms\Form;
 
@@ -26,7 +22,7 @@ class RoleResource extends Resource
     protected static ?string $model = Role::class;
 
     // أيقونة التنقل في القائمة
-    protected static string|null $navigationIcon = 'heroicon-o-arrow-path';
+protected static ?string $navigationIcon = 'heroicon-o-credit-card';
 
   
   // المجموعة التي يظهر فيها في القائمة

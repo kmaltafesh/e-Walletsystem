@@ -15,7 +15,7 @@ class SettingsPage extends Page implements Forms\Contracts\HasForms
 {
           use Forms\Concerns\InteractsWithForms;
 
-    protected static ?string $navigationIcon = 'heroicon-o-cog';
+protected static ?string $navigationIcon = 'heroicon-o-credit-card';
     protected static ?string $navigationLabel = 'الإعدادات';
     protected static ?string $navigationGroup = 'إعدادات الحساب';
     protected static string $view = 'filament.pages.settings-page'; // هنا static

@@ -21,7 +21,7 @@ class BillResource extends Resource
 {
     protected static ?string $model = Bill::class;
 
-    protected static string|null $navigationIcon = 'Heroicon OutlinedRectangleStack';
+protected static ?string $navigationIcon = 'heroicon-o-credit-card';
     protected static string|null $navigationGroup = 'التحليل وإدارة الفواتير';
 
     protected static ?string $recordTitleAttribute = 'name';

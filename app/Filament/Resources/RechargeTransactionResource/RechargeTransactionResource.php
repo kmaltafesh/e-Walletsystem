@@ -10,15 +10,13 @@ use App\Models\RechargeTransaction;
 use App\Models\Topup;
 use App\Models\User;
 use Filament\Tables\Table;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\EditAction;
-use Filament\Actions\ViewAction;
+use Filament\Tables\Actions\DeleteAction;
+use Filament\Tables\Actions\EditAction;
+use Filament\Tables\Actions\ViewAction;
 use Filament\Tables\Actions\DeleteBulkAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
-use Filament\Schemas\Schema;
-use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\BadgeColumn;
 use Illuminate\Support\Facades\Auth;
@@ -31,7 +29,7 @@ class RechargeTransactionResource extends Resource
     protected static ?string $navigationLabel = 'معاملات الشحن';
     protected static ?string $pluralModelLabel = 'معاملات الشحن';
     protected static ?string $modelLabel = 'معاملة شحن';
-    protected static string|null $navigationIcon = 'heroicon-o-arrow-path';
+protected static ?string $navigationIcon = 'heroicon-o-credit-card';
     protected static string|null $navigationGroup  = 'معاملات الإدارة المالية';
 
    public static function form(Form $form): Form

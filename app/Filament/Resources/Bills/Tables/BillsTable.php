@@ -3,10 +3,10 @@
 namespace App\Filament\Resources\Bills\Tables;
 
 use App\Filament\Resources\Bills\BillResource;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\EditAction;
-use Filament\Actions\Action; // استخدم هذا بدل ViewAction
+use Filament\Tables\Actions\BulkActionGroup;
+use Filament\Tables\Actions\DeleteBulkAction;
+use Filament\Tables\Actions\EditAction;
+use Filament\Tables\Actions\Action;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Table;
@@ -64,16 +64,16 @@ class BillsTable
                         false => 'غير مدفوعة',
                     ]),
             ])
-            ->recordActions([
+            ->actions([
                 Action::make('view') // بديل ViewAction
                     ->label('عرض')
                ->url(fn ($record) => BillResource::getUrl('view', ['record' => $record])),
                 EditAction::make(),
             ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make(),
-                ]),
+          ->bulkActions([
+    BulkActionGroup::make([
+        DeleteBulkAction::make(),
+    ]),
             ]);
     }
 }

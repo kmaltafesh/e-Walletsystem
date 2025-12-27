@@ -25,7 +25,7 @@ class InitiateTransfer extends Page implements HasForms
     protected static ?string $navigationLabel = 'تحويل فوري';
     protected static ?string $navigationGroup = 'إدارة المالية';
     protected static ?int $navigationSort = 1;
-    protected static ?string $navigationIcon = 'heroicon-o-paper-airplane';
+protected static ?string $navigationIcon = 'heroicon-o-credit-card';
 
     // خصائص عادية
 protected static string $view = 'filament.pages.initiate-transfer';

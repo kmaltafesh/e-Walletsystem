@@ -7,10 +7,10 @@ use App\Filament\Resources\PaymentResource\Pages\EditPayment;
 use App\Filament\Resources\PaymentResource\Pages\ListPayments;
 use App\Models\Payment;
 use App\Models\Wallet;
-use Filament\Actions\DeleteAction;
+use Filament\Tables\Actions\DeleteAction;
 use Filament\Tables\Actions\DeleteBulkAction;
 use Filament\Tables\Actions\BulkActionGroup;
-use Filament\Actions\EditAction;
+use Filament\Tables\Actions\EditAction;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Placeholder;
@@ -28,7 +28,7 @@ class PaymentResource extends Resource
 {
     protected static ?string $model = Payment::class;
 
-    protected static string|null $navigationIcon = 'OutlinedCreditCard';
+protected static ?string $navigationIcon = 'heroicon-o-credit-card';
     protected static string|null $navigationGroup = 'إدارة المحفظة والمدفوعات';
     protected static ?int $navigationSort = 2;
 

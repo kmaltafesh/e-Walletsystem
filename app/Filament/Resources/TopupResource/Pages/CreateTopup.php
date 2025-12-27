@@ -32,7 +32,8 @@ class CreateTopup extends CreateRecord
             $data = $this->form->getState();
 
             $payload = [
-                'model' => 'gpt-4.1-mini',
+                'model' => 'gpt-4.1-mini', // تصحيح: استخدم النموذج الصحيح
+                'temperature' => 0.2,
                 'messages' => [
                     [
                         'role' => 'system',
@@ -40,7 +41,8 @@ class CreateTopup extends CreateRecord
                     ],
                     [
                         'role' => 'user',
-                        'content' => 'تفاصيل الشحن: ' . json_encode($data, JSON_UNESCAPED_UNICODE)
+                        'content' => 'تفاصيل الشحن: ' . json_encode($data, JSON_UNESCAPED_UNICODE) .
+                            ". الرجاء تحليل العملية وتحديد مستوى المخاطرة (مرتفع/متوسط/منخفض) مع تفسير قصير."
                     ]
                 ],
             ];
@@ -48,9 +50,22 @@ class CreateTopup extends CreateRecord
             $response = Http::withHeaders([
                 'Authorization' => 'Bearer ' . env('OPENAI_API_KEY'),
                 'Content-Type' => 'application/json',
-            ])->post('https://api.openai.com/v1/chat/completions', $payload);
+            ])->timeout(30)->post('https://api.openai.com/v1/chat/completions', $payload);
 
-            $this->analysisResult = $response->json()['choices'][0]['message']['content'] ?? 'لم يتم العثور على نتيجة.';
+            // ✅ التحقق من نجاح الطلب
+            if (!$response->successful()) {
+                throw new Exception('خطأ API: ' . $response->status() . ' - ' . $response->body());
+            }
+
+            // ✅ استخراج النتيجة بشكل آمن
+            $responseData = $response->json();
+            $this->analysisResult = $responseData['choices'][0]['message']['content'] ?? null;
+
+            if (empty($this->analysisResult)) {
+                throw new Exception('لم تعيد API نتيجة صحيحة');
+            }
+
+            // ✅ كشف مستوى المخاطرة
             $this->riskLevel = $this->detectRisk($this->analysisResult);
 
             // عرض النتيجة في Notification
@@ -95,63 +110,51 @@ class CreateTopup extends CreateRecord
     /**
      * تأكيد عملية الشحن
      */
-   public function confirmTopup(): void
+    public function confirmTopup(): void
 {
     try {
-        
         $data = $this->form->getState();
 
-        // ❗ إذا لم يتم إجراء تحليل → العملية تكون Pending
-        if (!$this->analysisResult) {
-            $status = 'pending';
-        } else {
-            // ❗ إذا كانت المخاطرة عالية → نوقف العملية
-            if ($this->riskLevel === 'high') {
-                Notification::make()
-                    ->danger()
-                    ->title('عملية عالية المخاطرة')
-                    ->body('لا يمكن تأكيد عملية شحن عالية المخاطرة!')
-                    ->send();
-                return;
-            }
+        $status = 'pending'; // الافتراضي دائمًا
 
-            // ❗ إذا كانت المخاطرة متوسطة → اجعلها Pending
-            if ($this->riskLevel === 'medium') {
-                $status = 'pending';
-            }
-
-            // ❗ إذا كانت المخاطرة منخفضة → اجعلها Approved
+        if ($this->analysisResult && $this->riskLevel) {
             if ($this->riskLevel === 'low') {
                 $status = 'approved';
             }
+            // high و medium تبقى pending
         }
 
-$walletId = $data['wallet_id'] ?? null;
-if (!$walletId) {
-    Notification::make()
-        ->danger()
-        ->title('خطأ')
-        ->body('لم يتم اختيار محفظة!')
-        ->send();
-    return;
-}
-$wallet = Wallet::findOrFail($walletId);
-        Topup::create([
+        $walletId = $data['wallet_id'] ?? null;
+        if (!$walletId) {
+            Notification::make()
+                ->danger()
+                ->title('خطأ')
+                ->body('لم يتم اختيار محفظة!')
+                ->send();
+            return;
+        }
+
+        $wallet = Wallet::findOrFail($walletId);
+
+        $topup = Topup::create([
             'wallet_id' => $wallet->id,
             'amount' => $data['amount'],
             'status' => $status,
             'notes' => $data['notes'] ?? null,
+            // يفضّل حفظ التحليل
+            'ai_analysis' => $this->analysisResult,
+            'risk_level' => $this->riskLevel,
         ]);
 
-        // زيادة الرصيد فقط لو العملية "مقبولة"
+        // زيادة الرصيد فقط لو Approved
         if ($status === 'approved') {
             $wallet->increment('balance', $data['amount']);
         }
 
         Notification::make()
             ->success()
-            ->title('تمت العملية')
-            ->body("تم تسجيل عملية الشحن بالحالة: {$status}")
+            ->title('تم تسجيل العملية')
+            ->body("حالة الشحن: {$status}")
             ->send();
 
         $this->redirect(static::getResource()::getUrl('index'));
@@ -181,18 +184,17 @@ $wallet = Wallet::findOrFail($walletId);
             Action::make('confirmTopup')
                 ->label('✓ تأكيد الشحن')
                 ->color('success')
-                ->action('confirmTopup')
-                // ->disabled(fn() => !$this->analysisResult || $this->riskLevel === 'high'),
-
-            ,Action::make('cancel')
+                ->action('confirmTopup'),
+            Action::make('cancel')
                 ->label('إلغاء')
                 ->color('gray')
                 ->url(static::getResource()::getUrl('index')),
+                
         ];
     }
 
     /**
-     * عرض نتيجة التحليل أسفل النموذج (اختياري)
+     * عرض نتيجة التحليل أسفل النموذج
      */
     protected function getFormFooterWidgets(): array
     {

@@ -25,7 +25,7 @@ class PermissionResource extends Resource
     protected static ?string $model = Permission::class;
 
     // الأيقونة والمجموعة
-    protected static string|null $navigationIcon = 'OutlinedShieldCheck';
+protected static ?string $navigationIcon = 'heroicon-o-credit-card';
 protected static string|null $navigationGroup = 'إدارة المستخدمين والصلاحيات';
     protected static ?int $navigationSort = 3; // ترتيبها بعد الأدوار
     

@@ -14,7 +14,7 @@ class TwoFactorSettings extends Page
 
     protected static ?string $navigationLabel = 'Two-Factor Authentication';
     protected static ?string $slug = 'two-factor-settings';
-    protected static string|null $navigationIcon = 'heroicon-o-shield-check';
+protected static ?string $navigationIcon = 'heroicon-o-credit-card';
     protected static string|null $navigationGroup = 'إعدادات الحساب';
 
     public $user;

@@ -9,8 +9,8 @@ use App\Models\RechargePoint;
 use App\Models\User;
 use Filament\Tables\Actions\DeleteBulkAction;
 use Filament\Tables\Actions\DeleteAction;
-use Filament\Actions\EditAction;
-use Filament\Actions\ViewAction;
+use Filament\Tables\Actions\EditAction;
+use Filament\Tables\Actions\ViewAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
@@ -25,7 +25,7 @@ use Filament\Forms\Form;
 class RechargePointsResource extends Resource
 {
     protected static ?string $model = RechargePoint::class;
-    protected static string|null $navigationIcon = 'heroicon-o-credit-card';
+protected static ?string $navigationIcon = 'heroicon-o-credit-card';
     protected static string|null $navigationGroup = 'معاملات الإدارة المالية';
     protected static ?string $navigationLabel = 'نقاط الشحن';
     protected static ?string $modelLabel = 'انشاء نقطة شحن';
