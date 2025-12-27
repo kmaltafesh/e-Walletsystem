@@ -5,6 +5,7 @@ namespace App\Models;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
@@ -12,6 +13,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Sanctum\HasApiTokens;
 use OwenIt\Auditing\Models\Audit;
 use Spatie\Permission\Traits\HasRoles;
+
 /**
  * @method bool hasRole(string $role)
  * @method bool hasAnyRole(array|string $roles)
@@ -126,7 +128,12 @@ public function transactions()
             ->map(fn ($word) => Str::substr($word, 0, 1))
             ->implode('');
     }
-
+ /**
+     * علاقة المستخدم مع الجلسات (Sessions)
+     * تتيح لك الوصول إلى جميع الأجهزة التي سجل منها المستخدم دخوله حالياً
+     */
+  
+    
     /**
      * FilamentUser: من يمكنه الوصول للوحة التحكم.
      */
